@@ -5,7 +5,7 @@
       "command": "cd flowforge && npm install"
     },
     {
-      "name": "Install Frontend Dependencies",
+      "name": "Install Frontend Dependencies", 
       "command": "cd flowforge/frontend && npm install"
     },
     {
@@ -35,12 +35,10 @@
     "dev:frontend": {
       "name": "Frontend",
       "command": "cd flowforge/frontend && npx vite --host 0.0.0.0",
-      "runAtStart": true
-    },
-    "dev": {
-      "name": "Start All",
-      "command": "cd flowforge && npm run dev",
-      "runAtStart": true
+      "runAtStart": true,
+      "preview": {
+        "port": 5173
+      }
     }
   }
 }
