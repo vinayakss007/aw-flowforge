@@ -1,7 +1,10 @@
 {
-  "title": "Node.js",
-  "description": "The official Node.js template by the CodeSandbox team",
+  "title": "FlowForge - Automation Engine",
+  "description": "Multi-tenant workflow automation engine (n8n/Zapier alternative)",
   "iconUrl": "https://raw.githubusercontent.com/codesandbox/sandbox-templates/main/node/.codesandbox/icon.png",
-  "tags": ["node", "javascript", "playground"],
-  "published": true
+  "tags": ["nodejs", "typescript", "react", "postgresql", "redis", "vite"],
+  "published": true,
+  "preview": {
+    "port": 5173
+  }
 }

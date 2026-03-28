@@ -1,22 +1,46 @@
 {
-  // These tasks will run in order when initializing your CodeSandbox project.
   "setupTasks": [
     {
-      "name": "Install Dependencies",
-      "command": "yarn install"
+      "name": "Install API Dependencies",
+      "command": "cd flowforge && npm install"
+    },
+    {
+      "name": "Install Frontend Dependencies",
+      "command": "cd flowforge/frontend && npm install"
+    },
+    {
+      "name": "Start Docker (PostgreSQL + Redis)",
+      "command": "cd flowforge && docker compose up -d"
+    },
+    {
+      "name": "Run Migrations",
+      "command": "cd flowforge && npx prisma migrate dev --name init"
+    },
+    {
+      "name": "Seed Database",
+      "command": "cd flowforge && npx ts-node src/db/seed.ts"
     }
   ],
-
-  // These tasks can be run from CodeSandbox. Running one will open a log in the app.
   "tasks": {
-    "start": {
-      "name": "start",
-      "command": "yarn start",
+    "dev:api": {
+      "name": "API Server",
+      "command": "cd flowforge && npm run dev:api",
       "runAtStart": true
     },
-    "install": {
-      "name": "install dependencies",
-      "command": "yarn install"
+    "dev:worker": {
+      "name": "Worker",
+      "command": "cd flowforge && npm run dev:worker",
+      "runAtStart": true
+    },
+    "dev:frontend": {
+      "name": "Frontend",
+      "command": "cd flowforge/frontend && npx vite --host 0.0.0.0",
+      "runAtStart": true
+    },
+    "dev": {
+      "name": "Start All",
+      "command": "cd flowforge && npm run dev",
+      "runAtStart": true
     }
   }
 }
