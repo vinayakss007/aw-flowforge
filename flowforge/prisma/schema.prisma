@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id                      String   @id @default(uuid())
+  name                    String
+  slug                    String   @unique
+  apiKey                  String   @unique @default(uuid())
+  maxConcurrentExecutions Int      @default(10)
+  maxWorkflows            Int      @default(50)
+  rateLimitPerMinute      Int      @default(100)
+  isActive                Boolean  @default(true)
+  plan                    String   @default("free") // free | pro | enterprise
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  workflows    Workflow[]
+  executions   Execution[]
+  workspaces   Workspace[]
+  credentials  Credential[]
+  variables    Variable[]
+  auditLogs    AuditLog[]
+
+  @@index([apiKey])
+  @@index([slug])
+}
+
+model Workspace {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  color       String?
+  icon        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workflows WorkflowWorkspace[]
+
+  @@index([tenantId])
+}
+
+model WorkflowWorkspace {
+  workflowId  String
+  workspaceId String
+
+  workflow    Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workflowId, workspaceId])
+}
+
+model Workflow {
+  id           String   @id @default(uuid())
+  tenantId     String
+  name         String
+  description  String?
+  isActive     Boolean  @default(true)
+  triggerType  String   @default("manual")
+  cronExpr     String?
+  webhookPath  String?  @unique
+  definition   Json
+  version      Int      @default(1)
+  tags         String[] @default([])
+  folderId     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  executions  Execution[]
+  versions    WorkflowVersion[]
+  workspaces  WorkflowWorkspace[]
+
+  @@index([tenantId])
+  @@index([webhookPath])
+  @@index([tags])
+}
+
+model WorkflowVersion {
+  id          String   @id @default(uuid())
+  workflowId  String
+  version     Int
+  definition  Json
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, version])
+  @@index([workflowId])
+}
+
+model Credential {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  type        String   // slack, github, postgres, etc.
+  data        String   // AES-256 encrypted JSON
+  isShared    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([type])
+}
+
+model Variable {
+  id         String   @id @default(uuid())
+  tenantId   String
+  key        String
+  value      String
+  isSecret   Boolean  @default(false)
+  scope      String   @default("tenant") // tenant | workflow
+  workflowId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key, scope, workflowId])
+  @@index([tenantId])
+}
+
+model Execution {
+  id          String          @id @default(uuid())
+  tenantId    String
+  workflowId  String
+  status      ExecutionStatus @default(QUEUED)
+  trigger     String          @default("manual")
+  inputData   Json?
+  outputData  Json?
+  errorMsg    String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  durationMs  Int?
+  retryCount  Int             @default(0)
+  parentId    String?         // for sub-workflow executions
+  createdAt   DateTime        @default(now())
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stepLogs  StepLog[]
+
+  @@index([tenantId])
+  @@index([workflowId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([parentId])
+}
+
+model StepLog {
+  id          String     @id @default(uuid())
+  executionId String
+  nodeId      String
+  nodeName    String
+  nodeType    String
+  status      StepStatus @default(PENDING)
+  inputData   Json?
+  outputData  Json?
+  errorMsg    String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  durationMs  Int?
+  retryCount  Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+  @@index([nodeId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  action     String   // workflow.created, execution.started, credential.updated
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([createdAt])
+}
+
+enum ExecutionStatus {
+  QUEUED
+  RUNNING
+  SUCCESS
+  FAILED
+  CANCELLED
+  TIMEOUT
+  WAITING
+}
+
+enum StepStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  SKIPPED
+  WAITING
+}

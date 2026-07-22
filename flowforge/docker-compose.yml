@@ -1,0 +1,92 @@
+version: '3.9'
+
+services:
+  # ── Infrastructure ────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flowforge
+      POSTGRES_PASSWORD: flowforge_secret
+      POSTGRES_DB: flowforge
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1000
+      --appendonly yes
+    ports: ["6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Production services (uncomment to use) ────────────────────────────────
+  # api:
+  #   build: { context: ., dockerfile: Dockerfile }
+  #   restart: unless-stopped
+  #   env_file: .env
+  #   environment:
+  #     DATABASE_URL: postgresql://flowforge:flowforge_secret@postgres:5432/flowforge
+  #     REDIS_HOST: redis
+  #     NODE_ENV: production
+  #     PORT: 3000
+  #   ports: ["3000:3000"]
+  #   depends_on:
+  #     postgres: { condition: service_healthy }
+  #     redis: { condition: service_healthy }
+  #   healthcheck:
+  #     test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+
+  # worker:
+  #   build: { context: ., dockerfile: Dockerfile.worker }
+  #   restart: unless-stopped
+  #   env_file: .env
+  #   environment:
+  #     DATABASE_URL: postgresql://flowforge:flowforge_secret@postgres:5432/flowforge
+  #     REDIS_HOST: redis
+  #     NODE_ENV: production
+  #   depends_on:
+  #     postgres: { condition: service_healthy }
+  #     redis: { condition: service_healthy }
+  #   deploy:
+  #     replicas: 2  # Scale workers independently
+
+  # ── Dev tools (run with: docker-compose --profile tools up) ───────────────
+  redis-ui:
+    image: rediscommander/redis-commander:latest
+    restart: unless-stopped
+    environment: { REDIS_HOSTS: "local:redis:6379" }
+    ports: ["8081:8081"]
+    depends_on: [redis]
+    profiles: [tools]
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@flowforge.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports: ["5050:80"]
+    depends_on: [postgres]
+    profiles: [tools]
+
+volumes:
+  pgdata:
+  redisdata:
