@@ -7,6 +7,28 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id        String   @id // Maps to Supabase UUID
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenantMembers TenantMember[]
+}
+
+model TenantMember {
+  userId   String
+  tenantId String
+  role     String   @default("VIEWER") // OWNER | EDITOR | VIEWER
+  joinedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([userId, tenantId])
+  @@index([tenantId])
+}
+
 model Tenant {
   id                      String   @id @default(uuid())
   name                    String
@@ -26,6 +48,7 @@ model Tenant {
   credentials  Credential[]
   variables    Variable[]
   auditLogs    AuditLog[]
+  members      TenantMember[]
 
   @@index([apiKey])
   @@index([slug])

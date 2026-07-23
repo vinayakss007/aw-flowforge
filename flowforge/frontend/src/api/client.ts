@@ -6,8 +6,17 @@ const BASE = (typeof import.meta !== 'undefined' && (import.meta as any).env?.VI
 export const api = axios.create({ baseURL: BASE, headers: { 'Content-Type': 'application/json' } });
 
 api.interceptors.request.use((config) => {
-  const key = localStorage.getItem('ff_api_key');
-  if (key) config.headers['X-Api-Key'] = key;
+  const authStr = localStorage.getItem('sb-auth-token');
+  if (authStr) {
+    try {
+      const session = JSON.parse(authStr);
+      if (session?.access_token) {
+        config.headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+    } catch {}
+  }
+  const tenantId = localStorage.getItem('ff_tenant_id');
+  if (tenantId) config.headers['X-Tenant-Id'] = tenantId;
   return config;
 });
 api.interceptors.response.use(r => r, err => {
@@ -89,4 +98,8 @@ export const versionsApi = {
   list: (wfId: string) => api.get(`/api/v1/workflows/${wfId}/versions`),
   save: (wfId: string, notes?: string) => api.post(`/api/v1/workflows/${wfId}/versions`, { notes }),
   restore: (wfId: string, verId: string) => api.post(`/api/v1/workflows/${wfId}/versions/${verId}/restore`),
+};
+
+export const usersApi = {
+  getProfile: () => api.get('/api/v1/users/profile').then(res => res.data),
 };

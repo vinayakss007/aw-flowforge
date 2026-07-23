@@ -1,11 +1,14 @@
 // src/store.ts
 import { create } from 'zustand';
+import type { Session } from '@supabase/supabase-js';
 import type { Workflow, Execution, Credential, Workspace, Variable } from './api/client';
 
 interface AppStore {
   // Auth
-  apiKey: string;
-  setApiKey: (key: string) => void;
+  session: Session | null;
+  setSession: (session: Session | null) => void;
+  activeTenantId: string | null;
+  setActiveTenantId: (id: string | null) => void;
 
   // Workflows
   workflows: Workflow[];
@@ -31,6 +34,11 @@ interface AppStore {
   variables: Variable[];
   setVariables: (v: Variable[]) => void;
 
+  liveExecutionId: string | null;
+  setLiveExecutionId: (id: string | null) => void;
+  liveExecutionSteps: any[];
+  setLiveExecutionSteps: (steps: any[]) => void;
+
   // UI state
   view: 'canvas' | 'dashboard' | 'credentials' | 'variables' | 'workspaces';
   setView: (v: AppStore['view']) => void;
@@ -51,8 +59,14 @@ interface AppStore {
 }
 
 export const useStore = create<AppStore>((set) => ({
-  apiKey: localStorage.getItem('ff_api_key') || 'ff_demo_acme_key_1234',
-  setApiKey: (key) => { localStorage.setItem('ff_api_key', key); set({ apiKey: key }); },
+  session: null,
+  setSession: (session) => set({ session }),
+  activeTenantId: localStorage.getItem('ff_tenant_id') || null,
+  setActiveTenantId: (id) => {
+    if (id) localStorage.setItem('ff_tenant_id', id);
+    else localStorage.removeItem('ff_tenant_id');
+    set({ activeTenantId: id });
+  },
 
   workflows: [],
   setWorkflows: (workflows) => set({ workflows }),
@@ -85,6 +99,10 @@ export const useStore = create<AppStore>((set) => ({
   setSelectedNodeData: (selectedNodeData) => set({ selectedNodeData }),
   selectedExecution: null,
   setSelectedExecution: (selectedExecution) => set({ selectedExecution }),
+  liveExecutionId: null,
+  setLiveExecutionId: (liveExecutionId) => set({ liveExecutionId }),
+  liveExecutionSteps: [],
+  setLiveExecutionSteps: (liveExecutionSteps) => set({ liveExecutionSteps }),
   isRunning: false,
   setIsRunning: (isRunning) => set({ isRunning }),
   showTestRunner: false,

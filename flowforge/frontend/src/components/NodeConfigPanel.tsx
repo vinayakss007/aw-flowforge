@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getConnector, type ConnectorField } from '../data/connectors';
 import { credentialsApi, type Credential } from '../api/client';
+import { useStore } from '../store';
 import toast from 'react-hot-toast';
 
 interface Props {
@@ -19,7 +20,8 @@ export function NodeConfigPanel({ nodeId, nodeData, onUpdate, onClose }: Props) 
   const [credentialId, setCredentialId] = useState(nodeData.credentialId || '');
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [notes, setNotes] = useState(nodeData.notes || '');
-  const [activeTab, setActiveTab] = useState<'params'|'settings'|'notes'>('params');
+  const [activeTab, setActiveTab] = useState<'params'|'settings'|'notes'|'data'>('params');
+  const { liveExecutionSteps } = useStore();
 
   const connector = getConnector(nodeData.type);
   const selectedAction = connector?.actions?.find(a => a.id === config.action);
@@ -60,7 +62,7 @@ export function NodeConfigPanel({ nodeId, nodeData, onUpdate, onClose }: Props) 
 
       {/* Tabs */}
       <div style={{ display:'flex', borderBottom:'1px solid var(--border)' }}>
-        {(['params','settings','notes'] as const).map(tab => (
+        {(['params','settings','notes','data'] as const).map(tab => (
           <button key={tab} onClick={() => setActiveTab(tab)} style={{
             flex:1, padding:'8px 0', background:'none', border:'none',
             borderBottom: activeTab===tab ? '2px solid var(--accent)' : '2px solid transparent',
@@ -150,6 +152,29 @@ export function NodeConfigPanel({ nodeId, nodeData, onUpdate, onClose }: Props) 
               style={{ ...inputStyle, resize:'vertical', fontFamily:"'IBM Plex Mono', monospace" }} />
           </Field>
         )}
+
+          {activeTab === 'data' && (() => {
+            const step = liveExecutionSteps.find(s => s.nodeId === nodeId);
+            if (!step) {
+              return <div style={{ fontSize:10, color:'var(--text3)', textAlign:'center', marginTop:20 }}>No live data available. Run the workflow to see execution inputs and outputs.</div>;
+            }
+            return (
+              <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+                <div>
+                  <div style={{ fontSize:10, fontFamily:"'IBM Plex Mono', monospace", fontWeight:600, color:'var(--text2)', marginBottom:6 }}>INPUT DATA</div>
+                  <pre style={{ margin:0, background:'var(--surface2)', padding:12, borderRadius:6, fontSize:9, color:'var(--cyan)', overflowX:'auto', border:'1px solid var(--border2)', fontFamily:"'IBM Plex Mono', monospace", whiteSpace:'pre-wrap' }}>
+                    {JSON.stringify(step.inputData, null, 2)}
+                  </pre>
+                </div>
+                <div>
+                  <div style={{ fontSize:10, fontFamily:"'IBM Plex Mono', monospace", fontWeight:600, color:'var(--text2)', marginBottom:6 }}>OUTPUT DATA</div>
+                  <pre style={{ margin:0, background:'var(--surface2)', padding:12, borderRadius:6, fontSize:9, color: step.status === 'FAILED' ? 'var(--red)' : 'var(--green)', overflowX:'auto', border:'1px solid var(--border2)', fontFamily:"'IBM Plex Mono', monospace", whiteSpace:'pre-wrap' }}>
+                    {step.status === 'FAILED' ? step.errorMsg : JSON.stringify(step.outputData, null, 2)}
+                  </pre>
+                </div>
+              </div>
+            );
+          })()}
       </div>
 
       {/* Save */}

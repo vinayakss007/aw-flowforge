@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { executionsApi } from '../api/client';
+import { executionsApi, api } from '../api/client';
+import { useStore } from '../store';
+import { fetchEventSource } from '@microsoft/fetch-event-source';
 import toast from 'react-hot-toast';
 
 interface Props {
@@ -18,13 +20,20 @@ interface TestResult {
 }
 
 export function TestRunner({ workflowId, workflowName, onClose }: Props) {
+  const { setLiveExecutionId, setLiveExecutionSteps } = useStore();
   const [inputJson, setInputJson] = useState('{\n  \n}');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
   const [activeStep, setActiveStep] = useState<string | null>(null);
-  const pollRef = useRef<any>(null);
+  const abortCtrlRef = useRef<AbortController | null>(null);
 
-  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
+  useEffect(() => {
+    return () => {
+      if (abortCtrlRef.current) abortCtrlRef.current.abort();
+      setLiveExecutionId(null);
+      setLiveExecutionSteps([]);
+    };
+  }, []);
 
   async function runTest() {
     let inputData: any = {};
@@ -32,34 +41,62 @@ export function TestRunner({ workflowId, workflowName, onClose }: Props) {
 
     setRunning(true);
     setResult(null);
+    setLiveExecutionSteps([]);
 
     try {
       const res = await executionsApi.run(workflowId, inputData);
       const execId = res.data.executionId;
+      setLiveExecutionId(execId);
 
-      pollRef.current = setInterval(async () => {
-        try {
-          const ex = await executionsApi.get(execId);
-          const data = ex.data;
-          setResult({
-            executionId: execId,
-            status: data.status,
-            steps: data.stepLogs || [],
-            output: data.outputData,
-            error: data.errorMsg,
-            durationMs: data.durationMs,
-          });
+      abortCtrlRef.current = new AbortController();
 
-          if (['SUCCESS','FAILED','CANCELLED','TIMEOUT'].includes(data.status)) {
-            clearInterval(pollRef.current);
-            setRunning(false);
-            if (data.status === 'SUCCESS') toast.success('Test passed ✓');
-            else toast.error(`Test ${data.status.toLowerCase()}`);
+      const authStr = localStorage.getItem('sb-auth-token');
+      let token = '';
+      if (authStr) {
+        try { const session = JSON.parse(authStr); token = session?.access_token || ''; } catch {}
+      }
+      const tenantId = localStorage.getItem('ff_tenant_id') || '';
+
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      if (tenantId) headers['X-Tenant-Id'] = tenantId;
+
+      await fetchEventSource(`${api.defaults.baseURL}/api/v1/executions/${execId}/stream`, {
+        method: 'GET',
+        headers,
+        signal: abortCtrlRef.current.signal,
+        onmessage(ev) {
+          try {
+            const payload = JSON.parse(ev.data);
+            if (payload.type === 'update' && payload.execution) {
+              const data = payload.execution;
+              setResult({
+                executionId: execId,
+                status: data.status,
+                steps: data.stepLogs || [],
+                output: data.outputData,
+                error: data.errorMsg,
+                durationMs: data.durationMs,
+              });
+              setLiveExecutionSteps(data.stepLogs || []);
+            } else if (payload.type === 'done') {
+              setRunning(false);
+              if (payload.status === 'SUCCESS') toast.success('Test passed ✓');
+              else toast.error(`Test ${payload.status?.toLowerCase() || 'failed'}`);
+              if (abortCtrlRef.current) abortCtrlRef.current.abort();
+            }
+          } catch (err) {
+             console.error("Error parsing SSE data", err);
           }
-        } catch { clearInterval(pollRef.current); setRunning(false); }
-      }, 600);
+        },
+        onerror(err) {
+          console.error("SSE Error", err);
+          setRunning(false);
+          throw err; // Stop retrying
+        }
+      });
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(e.message || 'Execution failed');
       setRunning(false);
     }
   }
