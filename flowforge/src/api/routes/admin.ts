@@ -9,7 +9,7 @@ import { getRedisClient } from '../../lib/redis';
 const router = Router();
 
 const adminAuth = (req: any, res: any, next: any) => {
-  if (req.headers['x-admin-key'] !== process.env.API_SECRET) {
+  if (!process.env.API_SECRET || req.headers['x-admin-key'] !== process.env.API_SECRET) {
     return res.status(403).json({ error: 'Forbidden' });
   }
   next();

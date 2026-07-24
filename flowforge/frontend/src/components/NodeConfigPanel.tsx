@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getConnector, type ConnectorField } from '../data/connectors';
-import { credentialsApi, type Credential } from '../api/client';
+import { credentialsApi, rpcApi, type Credential } from '../api/client';
 import { useStore } from '../store';
 import toast from 'react-hot-toast';
 
@@ -35,6 +35,23 @@ export function NodeConfigPanel({ nodeId, nodeData, onUpdate, onClose }: Props) 
   function save() {
     onUpdate(nodeId, { name, config, continueOnFail, retryOnFail, maxRetries, credentialId, notes });
     toast.success('Node updated');
+  }
+
+  async function testAction() {
+    try {
+      const toastId = toast.loading('Executing action...');
+      const res = await rpcApi.execute({
+        nodeType: nodeData.type,
+        action: config.action,
+        credentialId,
+        params: config.params || {}
+      });
+      toast.success('Action executed successfully', { id: toastId });
+      console.log('Action result:', res.data);
+      // We could store the result in state and show it, but for now a console log + toast is enough
+    } catch (e: any) {
+      toast.error(e.message, { id: e.message });
+    }
   }
 
   function setParam(key: string, value: any) {
@@ -178,9 +195,18 @@ export function NodeConfigPanel({ nodeId, nodeData, onUpdate, onClose }: Props) 
       </div>
 
       {/* Save */}
-      <div style={{ padding:'10px 14px', borderTop:'1px solid var(--border)' }}>
+      <div style={{ padding:'10px 14px', borderTop:'1px solid var(--border)', display:'flex', gap:10 }}>
+        {isConnector && selectedAction && credentialId && (
+          <button onClick={testAction} style={{
+            flex:1, padding:'8px', background:'var(--surface2)', border:'1px solid var(--border2)', borderRadius:6,
+            color:'var(--text)', fontFamily:"'IBM Plex Mono', monospace", fontSize:11, fontWeight:600,
+            cursor:'pointer', letterSpacing:'0.05em',
+          }}>
+            Test Action
+          </button>
+        )}
         <button onClick={save} style={{
-          width:'100%', padding:'8px', background:'var(--accent)', border:'none', borderRadius:6,
+          flex:1, padding:'8px', background:'var(--accent)', border:'none', borderRadius:6,
           color:'#fff', fontFamily:"'IBM Plex Mono', monospace", fontSize:11, fontWeight:600,
           cursor:'pointer', letterSpacing:'0.05em',
         }}>

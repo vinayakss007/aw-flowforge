@@ -103,3 +103,7 @@ export const versionsApi = {
 export const usersApi = {
   getProfile: () => api.get('/api/v1/users/profile').then(res => res.data),
 };
+
+export const rpcApi = {
+  execute: (data: any) => api.post('/api/v1/rpc', data),
+};

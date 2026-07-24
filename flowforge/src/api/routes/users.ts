@@ -14,7 +14,7 @@ router.get('/profile', async (req, res, next) => {
     if (!token) return res.status(401).json({ error: 'Missing auth token' });
 
     // Verify the JWT signature against Supabase JWT secret.
-    const decoded = jwt.verify(token, process.env.SUPABASE_JWT_SECRET || 'secret') as any;
+    const decoded = jwt.verify(token, process.env.SUPABASE_JWT_SECRET as string) as any;
     if (!decoded || !decoded.sub) return res.status(401).json({ error: 'Invalid token' });
 
     const userId = decoded.sub;
