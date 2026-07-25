@@ -1,6 +1,10 @@
 /* src/index.css */
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Anybody:wdth,wght@75,400;75,600;75,800&display=swap');
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --bg:        #080a0f;
   --surface:   #0d1017;

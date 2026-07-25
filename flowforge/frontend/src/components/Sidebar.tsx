@@ -122,40 +122,40 @@ export function Sidebar() {
   const exPages = Math.ceil(exTotal / 15);
 
   return (
-    <div style={{ width:262, background:'var(--surface)', borderRight:'1px solid var(--border)', display:'flex', flexDirection:'column', flexShrink:0, overflow:'hidden' }}>
+    <div className="w-[280px] bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 overflow-hidden z-10 shadow-lg">
       {/* Tabs */}
-      <div style={{ display:'flex', borderBottom:'1px solid var(--border)', flexShrink:0 }}>
+      <div className="flex border-b border-slate-800 shrink-0">
         {(['workflows', 'executions'] as const).map(tab => (
-          <button key={tab} onClick={() => setSidebarTab(tab)} style={{
-            flex:1, padding:'10px 0', background:'none', border:'none',
-            borderBottom: sidebarTab===tab ? '2px solid var(--accent)' : '2px solid transparent',
-            color: sidebarTab===tab ? 'var(--text)' : 'var(--text2)',
-            cursor:'pointer', fontSize:10, fontFamily:"'IBM Plex Mono', monospace",
-            fontWeight:600, letterSpacing:'0.08em', textTransform:'uppercase',
-          }}>{tab}</button>
+          <button key={tab} onClick={() => setSidebarTab(tab)}
+            className={`flex-1 py-3 text-[10px] font-mono font-bold tracking-widest uppercase transition-colors border-b-2 ${sidebarTab === tab ? 'border-blue-500 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+          >
+            {tab}
+          </button>
         ))}
       </div>
 
       {/* ── WORKFLOWS TAB ────────────────────────────────────────────────────── */}
       {sidebarTab === 'workflows' && (
         <>
-          <div style={{ padding:'10px 10px 6px', flexShrink:0 }}>
-            <button onClick={createWorkflow} style={{ width:'100%', padding:'7px 12px', background:'var(--accent)', border:'none', borderRadius:6, color:'#fff', fontFamily:"'IBM Plex Mono', monospace", fontSize:11, fontWeight:600, cursor:'pointer', letterSpacing:'0.04em', marginBottom:8, boxShadow:'0 0 8px var(--glow)' }}>
+          <div className="p-3 shrink-0">
+            <button onClick={createWorkflow} className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-mono text-xs font-bold rounded-lg mb-3 transition-colors shadow-md flex items-center justify-center gap-2">
               + New Workflow
             </button>
             {/* Search */}
             <input value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Search workflows..." style={{ width:'100%', padding:'6px 10px', background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:5, color:'var(--text)', fontFamily:"'IBM Plex Mono', monospace", fontSize:10, boxSizing:'border-box', marginBottom:6 }} />
+              placeholder="Search workflows..."
+              className="w-full py-1.5 px-3 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 font-mono text-[11px] mb-2 focus:outline-none focus:border-blue-500 transition-colors"
+            />
             {/* Filter row */}
-            <div style={{ display:'flex', gap:5 }}>
+            <div className="flex gap-2">
               <select value={sortBy} onChange={e => setSortBy(e.target.value as any)}
-                style={{ flex:1, ...selStyle }}>
+                className="flex-1 bg-slate-950 border border-slate-800 rounded-lg text-slate-300 py-1 px-2 font-mono text-[10px] focus:outline-none focus:border-blue-500 appearance-none cursor-pointer">
                 <option value="updated">Recent</option>
                 <option value="name">A–Z</option>
                 <option value="runs">Most runs</option>
               </select>
               {allTags.length > 0 && (
-                <select value={filterTag} onChange={e => setFilterTag(e.target.value)} style={{ flex:1, ...selStyle }}>
+                <select value={filterTag} onChange={e => setFilterTag(e.target.value)} className="flex-1 bg-slate-950 border border-slate-800 rounded-lg text-slate-300 py-1 px-2 font-mono text-[10px] focus:outline-none focus:border-blue-500 appearance-none cursor-pointer">
                   <option value="">All tags</option>
                   {allTags.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
@@ -164,11 +164,11 @@ export function Sidebar() {
           </div>
 
           {/* Workflow list */}
-          <div style={{ flex:1, overflowY:'auto', padding:'4px 8px 8px' }}>
+          <div className="flex-1 overflow-y-auto px-2 pb-2">
             {loading ? (
-              <div style={{ textAlign:'center', padding:20, color:'var(--text3)', fontSize:11 }}>Loading…</div>
+              <div className="text-center py-6 text-slate-500 text-xs font-mono">Loading…</div>
             ) : filteredWf.length === 0 ? (
-              <div style={{ textAlign:'center', padding:24, color:'var(--text3)', fontSize:11 }}>
+              <div className="text-center py-8 text-slate-500 text-[11px] font-mono px-4 border border-dashed border-slate-800 mx-2 rounded-lg">
                 {search ? 'No workflows match your search.' : 'No workflows yet. Create one to start.'}
               </div>
             ) : (
@@ -185,7 +185,7 @@ export function Sidebar() {
           </div>
 
           {/* Footer stats */}
-          <div style={{ padding:'8px 12px', borderTop:'1px solid var(--border)', fontSize:9, color:'var(--text3)', fontFamily:"'IBM Plex Mono', monospace", display:'flex', justifyContent:'space-between' }}>
+          <div className="px-4 py-2.5 border-t border-slate-800 text-[10px] text-slate-500 font-mono flex justify-between bg-slate-950/50">
             <span>{filteredWf.length} / {workflows.length} workflows</span>
             <span>{workflows.filter(w => w.isActive).length} active</span>
           </div>
@@ -195,21 +195,21 @@ export function Sidebar() {
       {/* ── EXECUTIONS TAB ───────────────────────────────────────────────────── */}
       {sidebarTab === 'executions' && (
         <>
-          <div style={{ padding:'10px 10px 6px', flexShrink:0 }}>
-            <div style={{ display:'flex', gap:5, marginBottom:6 }}>
-              <select value={exFilter} onChange={e => { setExFilter(e.target.value); setExPage(1); }} style={{ flex:1, ...selStyle }}>
+          <div className="p-3 shrink-0">
+            <div className="flex gap-2 mb-1">
+              <select value={exFilter} onChange={e => { setExFilter(e.target.value); setExPage(1); }} className="flex-1 bg-slate-950 border border-slate-800 rounded-lg text-slate-300 py-1.5 px-2 font-mono text-[11px] focus:outline-none focus:border-blue-500 appearance-none cursor-pointer">
                 <option value="">All statuses</option>
                 {['QUEUED','RUNNING','SUCCESS','FAILED','CANCELLED'].map(s => <option key={s} value={s}>{s}</option>)}
               </select>
-              <button onClick={loadExecutions} style={{ padding:'5px 8px', background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:5, color:'var(--text2)', cursor:'pointer', fontSize:12 }}>↻</button>
+              <button onClick={loadExecutions} className="px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-300 transition-colors">↻</button>
             </div>
           </div>
 
-          <div style={{ flex:1, overflowY:'auto', padding:'0 8px 8px' }}>
+          <div className="flex-1 overflow-y-auto px-2 pb-2">
             {loading ? (
-              <div style={{ textAlign:'center', padding:20, color:'var(--text3)' }}>Loading…</div>
+              <div className="text-center py-6 text-slate-500 text-xs font-mono">Loading…</div>
             ) : executions.length === 0 ? (
-              <div style={{ textAlign:'center', padding:24, color:'var(--text3)', fontSize:11 }}>No executions yet.</div>
+              <div className="text-center py-8 text-slate-500 text-[11px] font-mono border border-dashed border-slate-800 mx-2 rounded-lg">No executions yet.</div>
             ) : (
               executions.map(ex => (
                 <ExecutionItem key={ex.id} ex={ex}
@@ -220,14 +220,14 @@ export function Sidebar() {
 
           {/* Pagination */}
           {exPages > 1 && (
-            <div style={{ padding:'8px 12px', borderTop:'1px solid var(--border)', display:'flex', alignItems:'center', gap:6, justifyContent:'center' }}>
-              <button disabled={exPage <= 1} onClick={() => setExPage(p => p - 1)} style={pgBtn}>←</button>
-              <span style={{ fontSize:10, color:'var(--text2)', fontFamily:"'IBM Plex Mono', monospace" }}>{exPage} / {exPages}</span>
-              <button disabled={exPage >= exPages} onClick={() => setExPage(p => p + 1)} style={pgBtn}>→</button>
+            <div className="p-2 border-t border-slate-800 flex items-center justify-center gap-3 bg-slate-950/50">
+              <button disabled={exPage <= 1} onClick={() => setExPage(p => p - 1)} className="px-3 py-1 bg-slate-800 disabled:opacity-50 border border-slate-700 rounded text-slate-300 hover:bg-slate-700 transition-colors">→</button>
+              <span className="text-[10px] text-slate-400 font-mono">{exPage} / {exPages}</span>
+              <button disabled={exPage >= exPages} onClick={() => setExPage(p => p + 1)} className="px-3 py-1 bg-slate-800 disabled:opacity-50 border border-slate-700 rounded text-slate-300 hover:bg-slate-700 transition-colors">→</button>
             </div>
           )}
 
-          <div style={{ padding:'6px 12px', borderTop:'1px solid var(--border)', fontSize:9, color:'var(--text3)', fontFamily:"'IBM Plex Mono', monospace" }}>
+          <div className="px-4 py-2.5 border-t border-slate-800 text-[10px] text-slate-500 font-mono bg-slate-950/50">
             {exTotal} total executions
           </div>
         </>
@@ -249,26 +249,26 @@ function WorkflowItem({ wf, isActive, onClick, onDelete, onDuplicate }: {
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => { setHover(false); setMenuOpen(false); }}
-      style={{ padding:'9px 10px', borderRadius:7, marginBottom:3, cursor:'pointer', background: isActive ? 'var(--surface3)' : hover ? 'var(--surface2)' : 'transparent', border:`1px solid ${isActive ? 'var(--border2)' : 'transparent'}`, transition:'all 0.1s', position:'relative' }}
+      className={`p-2.5 rounded-lg mb-1 cursor-pointer transition-all relative border ${isActive ? 'bg-slate-800 border-slate-700' : hover ? 'bg-slate-900/50 border-transparent' : 'bg-transparent border-transparent'}`}
     >
-      <div style={{ display:'flex', alignItems:'flex-start', gap:6 }}>
+      <div className="flex items-start gap-2">
         {/* Active dot */}
-        <span style={{ width:6, height:6, borderRadius:'50%', background: wf.isActive ? 'var(--green)' : 'var(--text3)', flexShrink:0, marginTop:4 }} />
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1 ${wf.isActive ? 'bg-emerald-400' : 'bg-slate-600'}`} />
 
-        <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontFamily:"'Anybody', sans-serif", fontWeight:700, fontSize:12, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color:'var(--text)' }}>
+        <div className="flex-1 min-w-0">
+          <div className="font-bold text-xs truncate text-slate-200">
             {wf.name}
           </div>
-          <div style={{ fontSize:9, color:'var(--text2)', marginTop:2, display:'flex', gap:8, fontFamily:"'IBM Plex Mono', monospace" }}>
+          <div className="text-[9px] text-slate-400 mt-1 flex gap-2 font-mono">
             <span style={{ color: TRIGGER_COLOR[wf.triggerType] || 'var(--text3)' }}>{wf.triggerType}</span>
             {wf._count && <span>{wf._count.executions} runs</span>}
-            <span style={{ color:'var(--text3)' }}>v{wf.version || 1}</span>
+            <span className="text-slate-500">v{wf.version || 1}</span>
           </div>
           {/* Tags */}
           {(wf.tags || []).length > 0 && (
-            <div style={{ display:'flex', gap:3, marginTop:4, flexWrap:'wrap' }}>
+            <div className="flex gap-1 mt-1.5 flex-wrap">
               {(wf.tags || []).slice(0, 3).map(tag => (
-                <span key={tag} style={{ fontSize:8, background:'var(--surface3)', border:'1px solid var(--border2)', borderRadius:3, padding:'1px 5px', color:'var(--text3)', fontFamily:"'IBM Plex Mono', monospace" }}>{tag}</span>
+                <span key={tag} className="text-[8px] bg-slate-800 border border-slate-700 rounded px-1 text-slate-400 font-mono">{tag}</span>
               ))}
             </div>
           )}
@@ -276,21 +276,19 @@ function WorkflowItem({ wf, isActive, onClick, onDelete, onDuplicate }: {
 
         {/* Context menu trigger */}
         {hover && (
-          <div style={{ position:'relative' }}>
+          <div className="relative">
             <button
               onClick={e => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-              style={{ background:'none', border:'none', color:'var(--text2)', cursor:'pointer', fontSize:14, padding:'0 2px', lineHeight:1 }}
+              className="bg-transparent border-none text-slate-400 cursor-pointer text-sm px-1 hover:text-slate-200"
             >⋯</button>
             {menuOpen && (
-              <div style={{ position:'absolute', right:0, top:'100%', background:'var(--surface2)', border:'1px solid var(--border2)', borderRadius:7, padding:4, zIndex:100, minWidth:130, boxShadow:'0 8px 24px rgba(0,0,0,0.4)' }}>
+              <div className="absolute right-0 top-full bg-slate-800 border border-slate-700 rounded-lg p-1 z-50 min-w-[130px] shadow-xl">
                 {[
-                  { label:'Duplicate', action: onDuplicate, color:'var(--text)' },
-                  { label:'Delete',    action: onDelete,    color:'var(--red)' },
+                  { label:'Duplicate', action: onDuplicate, color:'text-slate-200' },
+                  { label:'Delete',    action: onDelete,    color:'text-red-500' },
                 ].map(item => (
                   <div key={item.label} onClick={item.action}
-                    style={{ padding:'7px 10px', cursor:'pointer', borderRadius:5, fontSize:11, color:item.color, fontFamily:"'Anybody', sans-serif", fontWeight:600 }}
-                    onMouseEnter={e => (e.currentTarget.style.background='var(--surface3)')}
-                    onMouseLeave={e => (e.currentTarget.style.background='transparent')}
+                    className={`px-3 py-1.5 cursor-pointer rounded font-bold text-[11px] ${item.color} hover:bg-slate-700 transition-colors`}
                   >{item.label}</div>
                 ))}
               </div>
@@ -304,27 +302,22 @@ function WorkflowItem({ wf, isActive, onClick, onDelete, onDuplicate }: {
 
 // ─── Execution item ───────────────────────────────────────────────────────────
 function ExecutionItem({ ex, onClick }: { ex: Execution; onClick: () => void }) {
-  const [hover, setHover] = useState(false);
-  const color = STATUS_COLORS[ex.status] || 'var(--text2)';
   return (
-    <div onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      style={{ padding:'8px 10px', borderRadius:7, marginBottom:3, cursor:'pointer', background: hover ? 'var(--surface2)' : 'transparent', border:'1px solid transparent', transition:'all 0.1s' }}>
-      <div style={{ display:'flex', alignItems:'center', gap:7 }}>
-        <span style={{ width:7, height:7, borderRadius:'50%', background:color, flexShrink:0,
-          boxShadow: ex.status === 'RUNNING' ? `0 0 7px ${color}` : 'none',
-          animation: ex.status === 'RUNNING' ? 'blink 0.8s ease infinite' : 'none' }} />
-        <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontSize:11, fontFamily:"'Anybody', sans-serif", fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+    <div onClick={onClick} className="p-2 rounded-lg mb-1 cursor-pointer bg-transparent hover:bg-slate-900/50 border border-transparent transition-all group">
+      <div className="flex items-center gap-2">
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0`} style={{ background: STATUS_COLORS[ex.status] || 'var(--text2)', boxShadow: ex.status === 'RUNNING' ? `0 0 7px ${STATUS_COLORS[ex.status]}` : 'none', animation: ex.status === 'RUNNING' ? 'blink 0.8s ease infinite' : 'none' }} />
+        <div className="flex-1 min-w-0">
+          <div className="text-[11px] font-bold truncate text-slate-200 group-hover:text-white transition-colors">
             {ex.workflow?.name || ex.workflowId.slice(0,14)}
           </div>
-          <div style={{ fontSize:9, color:'var(--text2)', marginTop:1, display:'flex', gap:7, fontFamily:"'IBM Plex Mono', monospace" }}>
-            <span style={{ color }}>{ex.status}</span>
+          <div className="text-[9px] text-slate-400 mt-0.5 flex gap-2 font-mono">
+            <span style={{ color: STATUS_COLORS[ex.status] || 'var(--text2)' }}>{ex.status}</span>
             {ex.durationMs && <span>{ex.durationMs}ms</span>}
-            {(ex.retryCount || 0) > 0 && <span style={{ color:'var(--orange)' }}>↻{ex.retryCount}</span>}
-            <span style={{ color:'var(--text3)' }}>{formatDistanceToNow(new Date(ex.createdAt), { addSuffix:true })}</span>
+            {(ex.retryCount || 0) > 0 && <span className="text-orange-400">↻{ex.retryCount}</span>}
+            <span className="text-slate-500">{formatDistanceToNow(new Date(ex.createdAt), { addSuffix:true })}</span>
           </div>
         </div>
-        <span style={{ fontSize:9, color:'var(--text3)', fontFamily:"'IBM Plex Mono', monospace" }}>{ex.trigger}</span>
+        <span className="text-[9px] text-slate-500 font-mono">{ex.trigger}</span>
       </div>
     </div>
   );

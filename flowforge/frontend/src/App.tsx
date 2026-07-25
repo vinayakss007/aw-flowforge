@@ -9,13 +9,14 @@ import { VariableManager } from './components/VariableManager';
 import { Login, supabase } from './components/Login';
 import { usersApi } from './api/client';
 import { useStore } from './store';
+import { Hexagon, LayoutDashboard, Key, Folder, DollarSign, Settings, LogOut } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { id:'canvas',      icon:'⬡', label:'Canvas' },
-  { id:'dashboard',   icon:'◈', label:'Dashboard' },
-  { id:'credentials', icon:'🔑', label:'Credentials' },
-  { id:'workspaces',  icon:'📁', label:'Workspaces' },
-  { id:'variables',   icon:'$', label:'Variables' },
+  { id:'canvas',      icon: <Hexagon size={18} />, label:'Canvas' },
+  { id:'dashboard',   icon: <LayoutDashboard size={18} />, label:'Dashboard' },
+  { id:'credentials', icon: <Key size={18} />, label:'Credentials' },
+  { id:'workspaces',  icon: <Folder size={18} />, label:'Workspaces' },
+  { id:'variables',   icon: <DollarSign size={18} />, label:'Variables' },
 ] as const;
 
 export default function App() {
@@ -47,32 +48,32 @@ export default function App() {
   if (!session) return <Login />;
 
   return (
-    <div style={{ height:'100vh', display:'flex', flexDirection:'column', background:'var(--bg)' }}>
+    <div className="flex flex-col h-screen text-slate-200 bg-[var(--bg)] font-sans">
       <Toaster position="top-right" toastOptions={{ style:{ background:'var(--surface2)', color:'var(--text)', border:'1px solid var(--border2)', fontFamily:"'IBM Plex Mono', monospace", fontSize:12 }, success:{ iconTheme:{ primary:'var(--green)', secondary:'var(--bg)' } }, error:{ iconTheme:{ primary:'var(--red)', secondary:'var(--bg)' } } }} />
 
       {showSettings && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.6)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000 }}>
-          <div style={{ background:'var(--surface2)', border:'1px solid var(--border2)', borderRadius:12, padding:24, width:420, animation:'fadeUp 0.2s ease' }}>
-            <div style={{ fontFamily:"'Anybody', sans-serif", fontWeight:800, fontSize:16, marginBottom:18 }}>Settings</div>
-            <div style={{ fontSize:13, color:'var(--text)', marginBottom:24 }}>Logged in as: <strong>{session?.user?.email}</strong></div>
-            <div style={{ display:'flex', gap:8, justifyContent:'flex-end' }}>
-              <button onClick={() => setShowSettings(false)} style={{ padding:'7px 16px', background:'none', border:'1px solid var(--border2)', borderRadius:6, color:'var(--text2)', cursor:'pointer', fontFamily:"'IBM Plex Mono', monospace", fontSize:11 }}>Close</button>
-              <button onClick={() => { supabase.auth.signOut(); setShowSettings(false); }} style={{ padding:'7px 16px', background:'var(--red)', border:'none', borderRadius:6, color:'#fff', cursor:'pointer', fontFamily:"'IBM Plex Mono', monospace", fontSize:11, fontWeight:600 }}>Log Out</button>
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[1000]">
+          <div className="bg-slate-900 border border-slate-700 rounded-xl p-6 w-[420px] shadow-2xl animate-fade-up">
+            <div className="font-bold text-lg mb-4 tracking-tight">Settings</div>
+            <div className="text-sm text-slate-300 mb-6">Logged in as: <strong className="text-slate-100">{session?.user?.email}</strong></div>
+            <div className="flex gap-3 justify-end">
+              <button onClick={() => setShowSettings(false)} className="px-4 py-2 bg-transparent border border-slate-700 rounded-lg text-slate-300 hover:bg-slate-800 transition-colors text-xs font-mono">Close</button>
+              <button onClick={() => { supabase.auth.signOut(); setShowSettings(false); }} className="px-4 py-2 bg-red-600 hover:bg-red-700 border-none rounded-lg text-white font-semibold flex items-center gap-2 text-xs font-mono transition-colors"><LogOut size={14}/> Log Out</button>
             </div>
           </div>
         </div>
       )}
 
-      <div style={{ flex:1, display:'flex', overflow:'hidden' }}>
+      <div className="flex flex-1 overflow-hidden">
         {/* Left nav rail */}
-        <div style={{ width:54, background:'var(--surface)', borderRight:'1px solid var(--border)', display:'flex', flexDirection:'column', alignItems:'center', padding:'10px 0', flexShrink:0 }}>
+        <div className="w-16 bg-slate-950 border-r border-slate-800 flex flex-col items-center py-4 flex-shrink-0 z-10">
           {/* Tenant Switcher */}
           {tenants.length > 0 && (
             <select
               value={activeTenantId || ''}
               onChange={e => setActiveTenantId(e.target.value)}
               title="Switch Tenant"
-              style={{ width:38, padding:'4px', background:'var(--surface2)', color:'var(--text)', border:'1px solid var(--border2)', borderRadius:6, marginBottom:16, fontSize:10, fontFamily:"'Anybody', sans-serif", cursor:'pointer', appearance:'none', textAlign:'center' }}
+              className="w-10 p-1 bg-slate-800 text-slate-300 border border-slate-700 rounded-lg mb-4 text-[10px] font-bold cursor-pointer appearance-none text-center hover:bg-slate-700 transition-colors"
             >
               {tenants.map(t => (
                 <option key={t.id} value={t.id}>{t.name.slice(0, 2).toUpperCase()}</option>
@@ -81,24 +82,25 @@ export default function App() {
           )}
 
           {/* Logo */}
-          <div style={{ width:34, height:34, background:'var(--accent)', borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, fontWeight:800, fontFamily:"'Anybody', sans-serif", marginBottom:18, boxShadow:'0 0 12px var(--glow)', flexShrink:0 }}>F</div>
+          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-lg font-black mb-6 shadow-[0_0_15px_rgba(37,99,235,0.4)] flex-shrink-0 text-white">F</div>
 
           {/* Nav items */}
-          {NAV_ITEMS.map(item => (
-            <button key={item.id} onClick={() => setView(item.id)} title={item.label}
-              style={{ width:38, height:38, borderRadius:8, border:'none', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, marginBottom:4, background: view===item.id ? 'var(--accent)' : 'transparent', color: view===item.id ? '#fff' : 'var(--text2)', transition:'all 0.15s', fontFamily:'monospace' }}
-              onMouseEnter={e => { if(view!==item.id) e.currentTarget.style.background='var(--surface2)'; }}
-              onMouseLeave={e => { if(view!==item.id) e.currentTarget.style.background='transparent'; }}>
-              {item.icon}
-            </button>
-          ))}
+          <div className="flex flex-col gap-2">
+            {NAV_ITEMS.map(item => (
+              <button key={item.id} onClick={() => setView(item.id)} title={item.label}
+                className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ${view === item.id ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}
+              >
+                {item.icon}
+              </button>
+            ))}
+          </div>
 
-          <div style={{ flex:1 }} />
+          <div className="flex-1" />
 
           {/* Settings */}
           <button onClick={() => setShowSettings(true)} title="Settings"
-            style={{ width:38, height:38, borderRadius:8, border:'none', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, background:'transparent', color:'var(--text3)', marginBottom:6 }}>
-            ⚙
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-300 hover:bg-slate-800 transition-all duration-200 mb-2">
+            <Settings size={20} />
           </button>
         </div>
 

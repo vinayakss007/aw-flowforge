@@ -2,10 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { workflowsApi, executionsApi, type QueueStats } from '../api/client';
 import { useStore } from '../store';
 import { formatDistanceToNow } from 'date-fns';
+import { Hexagon, Play, Clock, CheckCircle2, XCircle, Timer, Folder, Key, DollarSign } from 'lucide-react';
 
 const STATUS_COLOR: Record<string, string> = {
-  SUCCESS:'var(--green)', FAILED:'var(--red)', RUNNING:'var(--accent)',
-  QUEUED:'var(--orange)', CANCELLED:'var(--text3)', TIMEOUT:'var(--red)',
+  SUCCESS:'text-emerald-400', FAILED:'text-red-500', RUNNING:'text-blue-500',
+  QUEUED:'text-orange-400', CANCELLED:'text-slate-500', TIMEOUT:'text-red-500',
+};
+const STATUS_BG: Record<string, string> = {
+  SUCCESS:'bg-emerald-400', FAILED:'bg-red-500', RUNNING:'bg-blue-500',
+  QUEUED:'bg-orange-400', CANCELLED:'bg-slate-500', TIMEOUT:'bg-red-500',
 };
 
 export function Dashboard() {
@@ -39,98 +44,101 @@ export function Dashboard() {
   const avgDuration = recent.filter(e => e.durationMs && e.status === 'SUCCESS').reduce((acc, e, _, arr) => acc + e.durationMs / arr.length, 0);
 
   return (
-    <div style={{ flex:1, overflowY:'auto', background:'var(--bg)', padding:'24px 28px' }}>
+    <div className="flex-1 overflow-y-auto bg-[var(--bg)] p-6 md:p-8">
       {/* Header */}
-      <div style={{ marginBottom:24 }}>
-        <div style={{ fontFamily:"'Anybody', sans-serif", fontWeight:800, fontSize:22 }}>Dashboard</div>
-        <div style={{ fontSize:11, color:'var(--text2)', marginTop:2 }}>Live overview of your automation engine</div>
+      <div className="mb-8">
+        <h1 className="font-bold text-3xl tracking-tight text-white mb-1">Dashboard</h1>
+        <p className="text-sm text-slate-400">Live overview of your automation engine</p>
       </div>
 
       {/* Stat cards */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(170px, 1fr))', gap:12, marginBottom:28 }}>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
         {[
-          { label:'Total Workflows', value: workflows.length || stats.total, color:'var(--accent)', icon:'⬡' },
-          { label:'Active Workflows', value: stats.active, color:'var(--green)', icon:'▶' },
-          { label:'Running Now', value: stats.running, color:'var(--orange)', icon:'◷', pulse: stats.running > 0 },
-          { label:'Success (last 20)', value: stats.success, color:'var(--green)', icon:'✓' },
-          { label:'Failed (last 20)', value: stats.failed, color:'var(--red)', icon:'✗' },
-          { label:'Avg Duration', value: avgDuration ? `${Math.round(avgDuration)}ms` : '—', color:'var(--text2)', icon:'⏱' },
+          { label:'Total Workflows', value: workflows.length || stats.total, color:'text-blue-500', bar:'bg-blue-500', icon: <Hexagon size={24} /> },
+          { label:'Active Workflows', value: stats.active, color:'text-emerald-400', bar:'bg-emerald-400', icon: <Play size={24} /> },
+          { label:'Running Now', value: stats.running, color:'text-orange-400', bar:'bg-orange-400', icon: <Clock size={24} />, pulse: stats.running > 0 },
+          { label:'Success (last 20)', value: stats.success, color:'text-emerald-400', bar:'bg-emerald-400', icon: <CheckCircle2 size={24} /> },
+          { label:'Failed (last 20)', value: stats.failed, color:'text-red-500', bar:'bg-red-500', icon: <XCircle size={24} /> },
+          { label:'Avg Duration', value: avgDuration ? `${Math.round(avgDuration)}ms` : '—', color:'text-slate-300', bar:'bg-slate-700', icon: <Timer size={24} /> },
         ].map(card => (
-          <div key={card.label} style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:10, padding:'16px 18px', position:'relative', overflow:'hidden' }}>
-            <div style={{ fontSize:24, color:card.color, marginBottom:8, animation: (card as any).pulse ? 'blink 1.2s ease infinite' : 'none' }}>{card.icon}</div>
-            <div style={{ fontFamily:"'Anybody', sans-serif", fontWeight:800, fontSize:26, color:card.color }}>{card.value}</div>
-            <div style={{ fontSize:10, color:'var(--text3)', marginTop:2 }}>{card.label}</div>
-            <div style={{ position:'absolute', bottom:0, left:0, right:0, height:2, background:card.color, opacity:0.3 }} />
+          <div key={card.label} className="bg-slate-900 border border-slate-800 rounded-xl p-5 relative overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+            <div className={`mb-3 ${card.color} ${card.pulse ? 'animate-pulse' : ''}`}>{card.icon}</div>
+            <div className={`font-black text-2xl mb-1 ${card.color}`}>{card.value}</div>
+            <div className="text-xs text-slate-400 font-medium">{card.label}</div>
+            <div className={`absolute bottom-0 left-0 right-0 height-[2px] opacity-30 ${card.bar}`} style={{ height: 2 }} />
           </div>
         ))}
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, marginBottom:24 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Queue stats */}
         {queueStats && (
-          <div style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:10, padding:18 }}>
-            <div style={{ fontFamily:"'IBM Plex Mono', monospace", fontSize:10, color:'var(--text2)', letterSpacing:'0.08em', marginBottom:14 }}>QUEUE STATUS</div>
-            {[
-              { label:'Waiting', value: queueStats.waiting, color:'var(--orange)' },
-              { label:'Active', value: queueStats.active, color:'var(--accent)' },
-              { label:'Delayed', value: queueStats.delayed, color:'var(--text2)' },
-              { label:'Completed', value: queueStats.completed, color:'var(--green)' },
-              { label:'Failed', value: queueStats.failed, color:'var(--red)' },
-            ].map(row => (
-              <div key={row.label} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-                <span style={{ fontSize:11, color:'var(--text2)' }}>{row.label}</span>
-                <span style={{ fontFamily:"'IBM Plex Mono', monospace", fontSize:12, color:row.color, fontWeight:600 }}>{row.value}</span>
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-sm">
+            <h2 className="text-xs font-mono font-bold tracking-widest text-slate-400 mb-5">QUEUE STATUS</h2>
+            <div className="flex flex-col gap-3">
+              {[
+                { label:'Waiting', value: queueStats.waiting, color:'text-orange-400' },
+                { label:'Active', value: queueStats.active, color:'text-blue-500' },
+                { label:'Delayed', value: queueStats.delayed, color:'text-slate-400' },
+                { label:'Completed', value: queueStats.completed, color:'text-emerald-400' },
+                { label:'Failed', value: queueStats.failed, color:'text-red-500' },
+              ].map(row => (
+                <div key={row.label} className="flex justify-between items-center">
+                  <span className="text-sm text-slate-300">{row.label}</span>
+                  <span className={`font-mono text-sm font-semibold ${row.color}`}>{row.value}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 pt-5 border-t border-slate-800">
+              <div className="flex justify-between mb-2">
+                <span className="text-[10px] font-bold text-slate-500 tracking-wider">BACKPRESSURE</span>
+                <span className={`text-[10px] font-bold ${queueStats.backpressurePct > 80 ? 'text-red-500' : 'text-slate-400'}`}>{queueStats.backpressurePct}%</span>
               </div>
-            ))}
-            <div style={{ marginTop:12 }}>
-              <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
-                <span style={{ fontSize:9, color:'var(--text3)' }}>BACKPRESSURE</span>
-                <span style={{ fontSize:9, color: queueStats.backpressurePct > 80 ? 'var(--red)' : 'var(--text2)' }}>{queueStats.backpressurePct}%</span>
-              </div>
-              <div style={{ height:4, background:'var(--surface3)', borderRadius:2 }}>
-                <div style={{ height:'100%', borderRadius:2, width:`${queueStats.backpressurePct}%`, background: queueStats.backpressurePct > 80 ? 'var(--red)' : 'var(--accent)', transition:'width 0.5s ease' }} />
+              <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div className={`h-full rounded-full transition-all duration-500 ${queueStats.backpressurePct > 80 ? 'bg-red-500' : 'bg-blue-500'}`} style={{ width: `${queueStats.backpressurePct}%` }} />
               </div>
             </div>
           </div>
         )}
 
         {/* Quick actions */}
-        <div style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:10, padding:18 }}>
-          <div style={{ fontFamily:"'IBM Plex Mono', monospace", fontSize:10, color:'var(--text2)', letterSpacing:'0.08em', marginBottom:14 }}>QUICK ACTIONS</div>
-          {[
-            { label:'View Canvas', icon:'⬡', action: () => setView('canvas'), color:'var(--accent)' },
-            { label:'Manage Credentials', icon:'🔑', action: () => setView('credentials'), color:'var(--orange)' },
-            { label:'Manage Workspaces', icon:'📁', action: () => setView('workspaces'), color:'var(--purple)' },
-            { label:'Variables', icon:'$', action: () => setView('variables'), color:'var(--cyan)' },
-          ].map(action => (
-            <button key={action.label} onClick={action.action}
-              style={{ width:'100%', display:'flex', alignItems:'center', gap:10, padding:'10px 12px', background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:8, cursor:'pointer', marginBottom:6, color:'var(--text)', textAlign:'left', transition:'border-color 0.1s' }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = action.color)}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
-            >
-              <span style={{ color:action.color, fontSize:16, width:20, textAlign:'center' }}>{action.icon}</span>
-              <span style={{ fontFamily:"'Anybody', sans-serif", fontWeight:600, fontSize:12 }}>{action.label}</span>
-            </button>
-          ))}
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-sm flex flex-col">
+          <h2 className="text-xs font-mono font-bold tracking-widest text-slate-400 mb-5">QUICK ACTIONS</h2>
+          <div className="flex flex-col gap-3 flex-1">
+            {[
+              { label:'View Canvas', icon: <Hexagon size={18} />, action: () => setView('canvas'), color:'text-blue-500', hover:'hover:border-blue-500/50 hover:bg-blue-500/10' },
+              { label:'Manage Credentials', icon: <Key size={18} />, action: () => setView('credentials'), color:'text-orange-400', hover:'hover:border-orange-400/50 hover:bg-orange-400/10' },
+              { label:'Manage Workspaces', icon: <Folder size={18} />, action: () => setView('workspaces'), color:'text-purple-400', hover:'hover:border-purple-400/50 hover:bg-purple-400/10' },
+              { label:'Variables', icon: <DollarSign size={18} />, action: () => setView('variables'), color:'text-cyan-400', hover:'hover:border-cyan-400/50 hover:bg-cyan-400/10' },
+            ].map(action => (
+              <button key={action.label} onClick={action.action}
+                className={`w-full flex items-center gap-3 p-3 bg-slate-950 border border-slate-800 rounded-lg cursor-pointer text-left transition-all ${action.hover}`}
+              >
+                <span className={`${action.color} w-6 flex justify-center`}>{action.icon}</span>
+                <span className="font-semibold text-sm text-slate-200">{action.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Recent executions */}
-      <div style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:10, padding:18 }}>
-        <div style={{ fontFamily:"'IBM Plex Mono', monospace", fontSize:10, color:'var(--text2)', letterSpacing:'0.08em', marginBottom:14 }}>RECENT EXECUTIONS</div>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-sm">
+        <h2 className="text-xs font-mono font-bold tracking-widest text-slate-400 mb-5">RECENT EXECUTIONS</h2>
         {recent.length === 0 ? (
-          <div style={{ textAlign:'center', padding:20, color:'var(--text3)', fontSize:11 }}>No executions yet. Run a workflow to see results here.</div>
+          <div className="text-center py-10 text-slate-500 text-sm border border-dashed border-slate-800 rounded-lg">No executions yet. Run a workflow to see results here.</div>
         ) : (
-          <div style={{ border:'1px solid var(--border)', borderRadius:8, overflow:'hidden' }}>
+          <div className="border border-slate-800 rounded-lg overflow-hidden flex flex-col">
             {recent.slice(0, 10).map((ex, i) => (
-              <div key={ex.id} style={{ display:'flex', alignItems:'center', padding:'10px 14px', borderBottom: i < 9 ? '1px solid var(--border)' : 'none', background: i % 2 ? 'var(--surface2)' : 'transparent', gap:12 }}>
-                <span style={{ width:8, height:8, borderRadius:'50%', background: STATUS_COLOR[ex.status] || 'var(--text3)', flexShrink:0, boxShadow: ex.status === 'RUNNING' ? `0 0 6px ${STATUS_COLOR[ex.status]}` : 'none', animation: ex.status === 'RUNNING' ? 'blink 0.8s ease infinite' : 'none' }} />
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontFamily:"'Anybody', sans-serif", fontWeight:600, fontSize:12, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ex.workflow?.name || ex.workflowId.slice(0,12)}</div>
-                  <div style={{ fontSize:9, color:'var(--text3)', marginTop:1 }}>{ex.trigger} · {formatDistanceToNow(new Date(ex.createdAt), { addSuffix: true })}</div>
+              <div key={ex.id} className={`flex items-center p-3 gap-4 ${i < 9 ? 'border-b border-slate-800' : ''} ${i % 2 ? 'bg-slate-950/50' : 'bg-transparent'} hover:bg-slate-800/50 transition-colors`}>
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_BG[ex.status] || 'bg-slate-600'} ${ex.status === 'RUNNING' ? 'animate-pulse shadow-[0_0_8px_currentColor]' : ''}`} />
+                <div className="flex-1 min-w-0">
+                  <div className="font-bold text-sm text-slate-200 truncate">{ex.workflow?.name || ex.workflowId.slice(0,12)}</div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">{ex.trigger} &middot; {formatDistanceToNow(new Date(ex.createdAt), { addSuffix: true })}</div>
                 </div>
-                <span style={{ fontSize:10, color: STATUS_COLOR[ex.status] || 'var(--text2)', fontFamily:"'IBM Plex Mono', monospace", fontWeight:600 }}>{ex.status}</span>
-                {ex.durationMs && <span style={{ fontSize:9, color:'var(--text3)', fontFamily:"'IBM Plex Mono', monospace" }}>{ex.durationMs}ms</span>}
+                <span className={`text-[10px] font-mono font-bold ${STATUS_COLOR[ex.status] || 'text-slate-400'}`}>{ex.status}</span>
+                {ex.durationMs && <span className="text-[10px] text-slate-500 font-mono w-12 text-right">{ex.durationMs}ms</span>}
               </div>
             ))}
           </div>
