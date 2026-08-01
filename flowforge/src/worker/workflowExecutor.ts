@@ -47,13 +47,20 @@ export async function runWorkflow(opts: ExecutorOptions): Promise<unknown> {
   const $vars: Record<string, unknown> = { ...(definition.variables || {}) };
   const queue: Array<{ nodeId: string; data: unknown }> = [{ nodeId: triggerNode.id, data: inputData }];
   let finalOutput: unknown = null;
-  const visitedNodes = new Set<string>();
+
+  // Track visits per node to prevent infinite loops while allowing normal loops/merges
+  const nodeVisits = new Map<string, number>();
+  const MAX_NODE_VISITS = 1000;
 
   try {
     while (queue.length > 0) {
       const { nodeId, data } = queue.shift()!;
-      if (visitedNodes.has(nodeId)) continue;
-      visitedNodes.add(nodeId);
+
+      const visits = (nodeVisits.get(nodeId) || 0) + 1;
+      if (visits > MAX_NODE_VISITS) {
+         throw new Error(`Infinite loop detected at node ${nodeId}`);
+      }
+      nodeVisits.set(nodeId, visits);
 
       const node = nodeMap.get(nodeId);
       if (!node) throw new Error(`Node not found: ${nodeId}`);
