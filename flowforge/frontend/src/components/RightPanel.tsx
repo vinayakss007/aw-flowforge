@@ -11,8 +11,15 @@ const STATUS_COLORS: Record<string, string> = {
   PENDING:'#7a8aaa', SKIPPED:'#3d4d6a', WAITING:'#f5a342',
 };
 
+import { CopilotPanel } from './CopilotPanel';
+
 export function RightPanel() {
   const { rightPanel, setRightPanel, selectedExecution, setSelectedExecution } = useStore();
+
+  if (rightPanel === 'copilot') {
+    return <CopilotPanel />;
+  }
+
   if (!rightPanel || rightPanel !== 'execution-detail' || !selectedExecution) return null;
 
   return (

@@ -215,6 +215,7 @@ export function Canvas() {
 
           {/* Toolbar buttons */}
           {[
+            { label: '✨ Copilot', action: () => setRightPanel(rightPanel === 'copilot' ? null : 'copilot'), primary: false },
             { label: '+ Node', action: () => setShowBrowser(!showBrowser), primary: false },
             { label: '⊞ Version', action: saveVersion, primary: false },
             { label: '▶ Test', action: () => { setShowTestRunner(true); autoSave(); }, primary: true },

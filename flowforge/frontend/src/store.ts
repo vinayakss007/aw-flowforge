@@ -44,7 +44,7 @@ interface AppStore {
   setView: (v: AppStore['view']) => void;
   sidebarTab: 'workflows' | 'executions' | 'settings';
   setSidebarTab: (tab: 'workflows' | 'executions' | 'settings') => void;
-  rightPanel: 'node-config' | 'execution-detail' | 'connector-browser' | null;
+  rightPanel: 'node-config' | 'execution-detail' | 'connector-browser' | 'copilot' | null;
   setRightPanel: (p: AppStore['rightPanel']) => void;
   selectedNodeId: string | null;
   setSelectedNodeId: (id: string | null) => void;

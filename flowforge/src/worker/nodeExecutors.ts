@@ -5,6 +5,7 @@ import ivm from 'isolated-vm';
 import type { WorkflowNode, NodeContext } from '../types/workflow';
 import { executeConnector } from '../connectors/executor';
 import { CONNECTOR_MAP } from '../connectors/registry';
+import { runAiAgent } from './aiAgent';
 
 export interface NodeResult {
   output: unknown;

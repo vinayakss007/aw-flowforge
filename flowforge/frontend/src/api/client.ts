@@ -107,3 +107,42 @@ export const usersApi = {
 export const rpcApi = {
   execute: (data: any) => api.post('/api/v1/rpc', data),
 };
+
+export interface CopilotGenerateResult {
+  nodes: any[];
+  edges: any[];
+  variables: Record<string, any>;
+  explanation: string;
+}
+
+export interface CopilotConfigureResult {
+  config: any;
+  explanation: string;
+}
+
+export interface CopilotDiagnoseResult {
+  cause: string;
+  fix: string;
+  prevention: string;
+}
+
+export interface CopilotOptimizeSuggestion {
+  type: 'performance' | 'reliability' | 'simplification' | 'best_practice';
+  title: string;
+  description: string;
+}
+
+export interface CopilotOptimizeResult {
+  suggestions: CopilotOptimizeSuggestion[];
+}
+
+export const copilotApi = {
+  generateWorkflow: (prompt: string) =>
+    api.post<CopilotGenerateResult>('/api/v1/ai/generate', { prompt }),
+  configureNode: (nodeType: string, intent: string, workflowContext?: string) =>
+    api.post<CopilotConfigureResult>('/api/v1/ai/configure', { nodeType, intent, workflowContext }),
+  diagnoseError: (errorMsg: string, nodeType?: string, workflowConfig?: any) =>
+    api.post<CopilotDiagnoseResult>('/api/v1/ai/diagnose', { errorMsg, nodeType, workflowConfig }),
+  optimizeWorkflow: (nodes: any[], edges: any[]) =>
+    api.post<CopilotOptimizeResult>('/api/v1/ai/optimize', { nodes, edges }),
+};

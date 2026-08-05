@@ -34,6 +34,12 @@ model Tenant {
   name                    String
   slug                    String   @unique
   apiKey                  String   @unique @default(uuid())
+  aiApiKey                String?
+  aiBaseUrl               String?   @default("")
+  aiModel                 String?   @default("")
+  aiLowTaskModel          String?   @default("")
+  aiFallbackModel         String?   @default("")
+  aiFallbackBaseUrl       String?   @default("")
   maxConcurrentExecutions Int      @default(10)
   maxWorkflows            Int      @default(50)
   rateLimitPerMinute      Int      @default(100)

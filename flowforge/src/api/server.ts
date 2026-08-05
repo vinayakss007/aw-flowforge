@@ -18,6 +18,7 @@ import versionsRouter    from './routes/versions';
 import adminRouter       from './routes/admin';
 import usersRouter       from './routes/users';
 import rpcRouter         from './routes/rpc';
+import aiRouter          from './routes/ai';
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3000');
@@ -57,6 +58,7 @@ app.use('/api/v1/workspaces',  workspacesRouter);
 app.use('/api/v1/variables',   variablesRouter);
 app.use('/api/v1/users',       usersRouter);
 app.use('/api/v1/rpc',         rpcRouter);
+app.use('/api/v1/ai',          aiRouter);
 
 // Workflow version routes (nested under workflows)
 app.use('/api/v1/workflows/:workflowId/versions', (req, _res, next) => {
