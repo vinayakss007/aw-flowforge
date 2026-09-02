@@ -65,7 +65,15 @@ app.use('/api/v1/workflows/:workflowId/versions', (req, _res, next) => {
 app.use('/admin', adminRouter);
 
 // ── Global error handler ────────────────────────────────────────────────────
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+interface ApiError extends Error {
+  code?: string;
+  meta?: { target?: string | string[] };
+  errors?: unknown[];
+  status?: number;
+  statusCode?: number;
+}
+
+app.use((err: ApiError, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   const isProd = process.env.NODE_ENV === 'production';
   console.error('[API Error]', isProd ? err.message : err);
 
