@@ -221,10 +221,22 @@ export async function executeConnector(node: WorkflowNode, ctx: NodeContext): Pr
     case 'openai': {
       const h = { Authorization: `Bearer ${creds.apiKey}`, 'Content-Type': 'application/json' };
       if (action === 'chat_completion') {
-        const msgs: any[] = [];
-        if (p.systemPrompt) msgs.push({ role: 'system', content: p.systemPrompt });
-        msgs.push({ role: 'user', content: p.userMessage });
-        const body: any = { model: p.model || 'gpt-4o', messages: msgs, max_tokens: p.maxTokens || 1000, temperature: p.temperature ?? 0.7 };
+        type OpenAIMessageRole = 'system' | 'user' | 'assistant';
+        interface OpenAIMessage {
+          role: OpenAIMessageRole;
+          content: string;
+        }
+        interface OpenAIChatRequestBody {
+          model: string;
+          messages: OpenAIMessage[];
+          max_tokens: number;
+          temperature: number;
+          response_format?: { type: 'json_object' };
+        }
+        const msgs: OpenAIMessage[] = [];
+        if (p.systemPrompt) msgs.push({ role: 'system', content: String(p.systemPrompt) });
+        msgs.push({ role: 'user', content: String(p.userMessage) });
+        const body: OpenAIChatRequestBody = { model: String(p.model || 'gpt-4o'), messages: msgs, max_tokens: Number(p.maxTokens || 1000), temperature: Number(p.temperature ?? 0.7) };
         if (p.responseFormat === 'json_object') body.response_format = { type: 'json_object' };
         const r = await axios.post('https://api.openai.com/v1/chat/completions', body, { headers: h });
         const content = r.data.choices[0].message.content;
