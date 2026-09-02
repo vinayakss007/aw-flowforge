@@ -108,6 +108,16 @@ export function startWorkerForTenant(tenantId: string): void {
 }
 
 /**
+ * Clear the worker registry for testing purposes.
+ * DO NOT USE IN PRODUCTION.
+ */
+export function __clearWorkerRegistryForTest(): void {
+  if (process.env.NODE_ENV === 'test') {
+    workerRegistry.clear();
+  }
+}
+
+/**
  * Graceful shutdown.
  */
 async function shutdown() {
@@ -123,7 +133,9 @@ process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 
 // Start
-bootstrapWorkers().catch((err) => {
-  console.error('[Worker] Bootstrap failed:', err);
-  process.exit(1);
-});
+if (process.env.NODE_ENV !== 'test') {
+  bootstrapWorkers().catch((err) => {
+    console.error('[Worker] Bootstrap failed:', err);
+    process.exit(1);
+  });
+}
