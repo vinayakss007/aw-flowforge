@@ -7,7 +7,7 @@ import type { WorkflowDefinition, ExecutionJobData } from '../../types/workflow'
 
 const router = Router();
 
-function verifyHmacSignature(secret: string, body: Buffer | string, signature: string): boolean {
+export function verifyHmacSignature(secret: string, body: Buffer | string, signature: string): boolean {
   try {
     const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex');
     return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
