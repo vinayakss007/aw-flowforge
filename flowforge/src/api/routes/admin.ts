@@ -1,6 +1,7 @@
 // src/api/routes/admin.ts
 import { Router } from 'express';
 import { z } from 'zod';
+import * as crypto from 'crypto';
 import { db } from '../../lib/db';
 import { pauseTenantQueue, resumeTenantQueue, getQueueStats } from '../../queue/queueManager';
 import { startWorkerForTenant } from '../../worker/worker';
@@ -9,7 +10,13 @@ import { getRedisClient } from '../../lib/redis';
 const router = Router();
 
 const adminAuth = (req: any, res: any, next: any) => {
-  if (req.headers['x-admin-key'] !== process.env.API_SECRET) {
+  const providedKey = req.headers['x-admin-key'] || '';
+  const expectedKey = process.env.API_SECRET || '';
+
+  const providedHash = crypto.createHash('sha256').update(String(providedKey)).digest();
+  const expectedHash = crypto.createHash('sha256').update(String(expectedKey)).digest();
+
+  if (!crypto.timingSafeEqual(providedHash, expectedHash)) {
     return res.status(403).json({ error: 'Forbidden' });
   }
   next();
