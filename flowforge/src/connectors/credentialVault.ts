@@ -8,6 +8,9 @@ const ALGORITHM = 'aes-256-gcm';
 const KEY_LEN = 32;
 
 function getEncryptionKey(): Buffer {
+  if (process.env.NODE_ENV === 'production' && !process.env.CREDENTIAL_ENCRYPTION_KEY) {
+    throw new Error('CRITICAL SECURITY ERROR: CREDENTIAL_ENCRYPTION_KEY must be set in production environments.');
+  }
   const key = process.env.CREDENTIAL_ENCRYPTION_KEY || 'default-dev-key-change-in-production!!';
   return crypto.scryptSync(key, 'flowforge-salt', KEY_LEN);
 }
