@@ -245,7 +245,7 @@ export async function executeConnector(node: WorkflowNode, ctx: NodeContext): Pr
     case 'anthropic_ai': {
       const h = { 'x-api-key': creds.apiKey, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' };
       if (action === 'message') {
-        const body: any = { model: p.model || 'claude-sonnet-4-5', max_tokens: p.maxTokens || 1000, messages: [{ role: 'user', content: p.userMessage }] };
+        const body: { model: string; max_tokens: number; messages: { role: string; content: string }[]; system?: string; } = { model: p.model || 'claude-sonnet-4-5', max_tokens: p.maxTokens || 1000, messages: [{ role: 'user', content: p.userMessage }] };
         if (p.systemPrompt) body.system = p.systemPrompt;
         const r = await axios.post('https://api.anthropic.com/v1/messages', body, { headers: h });
         return { output: r.data.content[0].text };
