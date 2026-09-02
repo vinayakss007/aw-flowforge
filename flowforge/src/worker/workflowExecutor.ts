@@ -49,6 +49,9 @@ export async function runWorkflow(opts: ExecutorOptions): Promise<unknown> {
   let finalOutput: unknown = null;
   const visitedNodes = new Set<string>();
 
+  // Cache for credentials to prevent N+1 queries during execution
+  const credentialCache = new Map<string, Record<string, any>>();
+
   try {
     while (queue.length > 0) {
       const { nodeId, data } = queue.shift()!;
@@ -65,8 +68,14 @@ export async function runWorkflow(opts: ExecutorOptions): Promise<unknown> {
         continue;
       }
 
-      // Load credentials for this node
-      const $credentials = await loadCredentialsForNode(node.credentialId, tenantId);
+      // Load credentials for this node with caching
+      let $credentials: Record<string, any> = {};
+      if (node.credentialId) {
+        if (!credentialCache.has(node.credentialId)) {
+          credentialCache.set(node.credentialId, await loadCredentialsForNode(node.credentialId, tenantId));
+        }
+        $credentials = credentialCache.get(node.credentialId)!;
+      }
 
       const ctx: NodeContext = {
         $input: data,
