@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../../lib/db';
 import { tenantAuth } from '../middleware/auth';
+import * as crypto from 'crypto';
 
 const router = Router();
 
@@ -79,7 +80,7 @@ router.post('/', tenantAuth, async (req, res, next) => {
     // Generate webhook path if webhook trigger
     const webhookPath =
       data.triggerType === 'webhook'
-        ? `${req.tenant.slug}/${Math.random().toString(36).slice(2, 10)}`
+        ? `${req.tenant.slug}/${crypto.randomBytes(8).toString('hex')}`
         : undefined;
 
     const workflow = await db.workflow.create({
