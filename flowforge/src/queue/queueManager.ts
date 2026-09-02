@@ -114,6 +114,11 @@ export function getQueueEvents(tenantId: string): QueueEvents {
     const events = new QueueEvents(queueName(tenantId), {
       connection: getConnection(),
     });
+
+    events.on('error', (err) => {
+      console.error(`[QueueEvents:${tenantId}] Error:`, err.message);
+    });
+
     eventRegistry.set(tenantId, events);
   }
   return eventRegistry.get(tenantId)!;
