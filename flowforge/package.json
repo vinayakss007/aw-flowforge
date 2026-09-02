@@ -20,7 +20,7 @@
     "db:seed": "ts-node src/db/seed.ts",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
-    "test": "ts-node src/tests/integration.test.ts",
+    "test": "ts-node src/tests/redis.test.ts && ts-node src/tests/integration.test.ts",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
