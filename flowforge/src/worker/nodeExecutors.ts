@@ -51,11 +51,11 @@ export async function interpolate(value: unknown, ctx: NodeContext): Promise<unk
     return arr;
   }
   if (value && typeof value === 'object') {
-    const obj: any = {};
-    for (const [k, v] of Object.entries(value as any)) {
-      obj[k] = await interpolate(v, ctx);
-    }
-    return obj;
+    const entries = Object.entries(value as any);
+    const resolved = await Promise.all(
+      entries.map(async ([k, v]) => [k, await interpolate(v, ctx)])
+    );
+    return Object.fromEntries(resolved);
   }
   return value;
 }
