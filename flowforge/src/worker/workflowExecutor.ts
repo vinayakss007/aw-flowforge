@@ -48,6 +48,7 @@ export async function runWorkflow(opts: ExecutorOptions): Promise<unknown> {
   const queue: Array<{ nodeId: string; data: unknown }> = [{ nodeId: triggerNode.id, data: inputData }];
   let finalOutput: unknown = null;
   const visitedNodes = new Set<string>();
+  const stepLogs: any[] = [];
 
   try {
     while (queue.length > 0) {
@@ -77,42 +78,49 @@ export async function runWorkflow(opts: ExecutorOptions): Promise<unknown> {
         $credentials,
       };
 
-      const stepLog = await db.stepLog.create({
-        data: { executionId, nodeId: node.id, nodeName: node.name, nodeType: node.type, status: 'RUNNING', inputData: data as any, startedAt: new Date() },
-      });
-
+      const startedAt = new Date();
       const stepStart = Date.now();
       let stepOutput: unknown;
       let branchLabel: string | undefined;
       let retryCount = 0;
       const maxRetries = node.retryOnFail ? (node.maxRetries || 3) : 0;
+      let stepStatus = 'RUNNING';
+      let errorMsg: string | undefined;
 
-      while (true) {
-        try {
-          const result = await executeNode(node, ctx);
-          stepOutput = result.output;
-          branchLabel = result.branchLabel;
-          finalOutput = stepOutput;
-
-          await db.stepLog.update({ where: { id: stepLog.id }, data: { status: 'SUCCESS', outputData: stepOutput as any, finishedAt: new Date(), durationMs: Date.now() - stepStart, retryCount } });
-          break;
-        } catch (err: any) {
-          if (retryCount < maxRetries) {
-            retryCount++;
-            console.warn(`[Executor] Node ${node.id} retry ${retryCount}/${maxRetries}: ${err.message}`);
-            await new Promise(r => setTimeout(r, 1000 * retryCount)); // backoff
-            continue;
-          }
-
-          await db.stepLog.update({ where: { id: stepLog.id }, data: { status: 'FAILED', errorMsg: err.message, finishedAt: new Date(), durationMs: Date.now() - stepStart, retryCount } });
-
-          if (node.continueOnFail) {
-            stepOutput = { error: err.message, continueOnFail: true };
-            branchLabel = 'error';
+      try {
+        while (true) {
+          try {
+            const result = await executeNode(node, ctx);
+            stepOutput = result.output;
+            branchLabel = result.branchLabel;
+            finalOutput = stepOutput;
+            stepStatus = 'SUCCESS';
             break;
+          } catch (err: any) {
+            if (retryCount < maxRetries) {
+              retryCount++;
+              console.warn(`[Executor] Node ${node.id} retry ${retryCount}/${maxRetries}: ${err.message}`);
+              await new Promise(r => setTimeout(r, 1000 * retryCount)); // backoff
+              continue;
+            }
+
+            stepStatus = 'FAILED';
+            errorMsg = err.message;
+
+            if (node.continueOnFail) {
+              stepOutput = { error: err.message, continueOnFail: true };
+              branchLabel = 'error';
+              break;
+            }
+            throw err;
           }
-          throw err;
         }
+      } finally {
+        stepLogs.push({
+          executionId, nodeId: node.id, nodeName: node.name, nodeType: node.type,
+          status: stepStatus, inputData: data as any, outputData: stepOutput as any,
+          errorMsg, startedAt, finishedAt: new Date(), durationMs: Date.now() - stepStart, retryCount
+        });
       }
 
       // LOOP node: iterate items
@@ -146,5 +154,11 @@ export async function runWorkflow(opts: ExecutorOptions): Promise<unknown> {
     await db.execution.update({ where: { id: executionId }, data: { status: 'FAILED', errorMsg: err.message, finishedAt: new Date(), durationMs } });
     console.error(`[Executor] ${executionId} FAILED: ${err.message}`);
     throw err;
+  } finally {
+    if (stepLogs.length > 0) {
+      await db.stepLog.createMany({ data: stepLogs }).catch(err => {
+        console.error(`[Executor] Failed to batch write step logs for ${executionId}:`, err.message);
+      });
+    }
   }
 }
